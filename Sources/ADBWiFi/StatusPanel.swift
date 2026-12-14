@@ -9,13 +9,14 @@ struct StatusPanel: View {
             header
             Divider()
             VStack(spacing: 10) {
-                SwitchRow(title: "Otomatik yeniden bağlan",
-                          subtitle: "Bağlantı koparsa kendiliğinden bağlanır",
+                SwitchRow(title: "Auto-reconnect",
+                          subtitle: "Reconnects by itself when the link drops",
                           isOn: $manager.autoReconnect)
-                SwitchRow(title: "Oturum açılışında başlat",
+                SwitchRow(title: "Open at login",
                           subtitle: nil,
                           isOn: Binding(get: { manager.launchAtLogin },
                                         set: { manager.setLaunchAtLogin($0) }))
+                languageRow
             }
             actions
             Divider()
@@ -56,33 +57,70 @@ struct StatusPanel: View {
         }
     }
 
+    private var languageRow: some View {
+        HStack {
+            Text("Language")
+            Spacer()
+            Picker("Language", selection: Binding(get: { AppLanguage.current },
+                                                  set: { AppLanguage.select($0) })) {
+                ForEach(AppLanguage.allCases) { language in
+                    language.title.tag(language)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize()
+        }
+    }
+
+    private var isWorking: Bool { manager.status.kind == .connecting }
+
     private var actions: some View {
-        HStack(spacing: 8) {
-            Button {
-                manager.connectNow()
-            } label: {
-                Label("Şimdi bağlan", systemImage: "arrow.clockwise")
-            }
-            .disabled(manager.status.isConnected || manager.status.kind == .connecting)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Button {
+                    manager.connectNow()
+                } label: {
+                    Label("Connect now", systemImage: "arrow.clockwise")
+                }
+                .disabled(isWorking || manager.status.isConnected)
 
-            Button {
-                manager.disconnect()
-            } label: {
-                Label("Bağlantıyı kes", systemImage: "xmark")
-            }
-            .disabled(!manager.status.isConnected)
+                Button {
+                    manager.disconnect()
+                } label: {
+                    Label("Disconnect", systemImage: "xmark")
+                }
+                .disabled(isWorking || !manager.status.isConnected)
 
-            Spacer(minLength: 0)
-            if manager.status.kind == .connecting {
-                ProgressView()
-                    .controlSize(.small)
+                Spacer(minLength: 0)
+                if isWorking {
+                    ProgressView()
+                        .controlSize(.small)
+                }
             }
+            HStack(spacing: 8) {
+                Button {
+                    manager.enableWirelessOverUSB()
+                } label: {
+                    Label("Enable 5555 via USB", systemImage: "cable.connector")
+                }
+                .help("Runs adb tcpip 5555 on the phone plugged in over USB, then connects over the hotspot.")
+
+                Button {
+                    manager.restartServer()
+                } label: {
+                    Label("Restart adb", systemImage: "arrow.counterclockwise")
+                }
+                .help("Restarts the adb server, then reconnects. Every adb connection drops, Android Studio's too.")
+            }
+            .controlSize(.small)
+            .disabled(isWorking)
         }
     }
 
     private var recentEvents: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Son olaylar")
+            Text("Recent events")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             ForEach(Array(manager.events.suffix(5).reversed())) { entry in
@@ -102,20 +140,20 @@ struct StatusPanel: View {
     private var footer: some View {
         HStack {
             if let lastCheck = manager.lastCheck {
-                Text("Son kontrol \(lastCheck, format: .dateTime.hour().minute().second())")
+                Text("Last check \(lastCheck, format: .dateTime.hour().minute().second())")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Çık") { NSApplication.shared.terminate(nil) }
+            Button("Quit") { NSApplication.shared.terminate(nil) }
                 .keyboardShortcut("q")
         }
     }
 }
 
 private struct SwitchRow: View {
-    let title: String
-    let subtitle: String?
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey?
     @Binding var isOn: Bool
 
     var body: some View {

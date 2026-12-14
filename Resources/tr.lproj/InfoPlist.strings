@@ -1,0 +1,2 @@
+/* Shown when macOS asks for local network access. */
+"NSLocalNetworkUsageDescription" = "ADB WiFi, telefonuna hotspot ağı üzerinden adb ile bağlanmak için yerel ağ erişimi kullanır.";

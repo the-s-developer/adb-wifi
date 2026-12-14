@@ -1,0 +1,2 @@
+/* Shown when macOS asks for local network access. */
+"NSLocalNetworkUsageDescription" = "ADB WiFi uses local network access to reach your phone over its hotspot with adb.";

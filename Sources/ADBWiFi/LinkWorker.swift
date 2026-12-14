@@ -28,10 +28,62 @@ final class LinkWorker: @unchecked Sendable {
             if let path = ADBLocator.find(),
                let target = address ?? NetworkInfo.phoneAddress().map({ "\($0):\(ADB.port)" }) {
                 ADB(path: path).disconnect(target)
-                events.append("Bağlantı kesildi: \(target)")
+                events.append(String(localized: "Disconnected: \(target)"))
             }
             var outcome = Self.evaluate(reconnect: false, deviceName: deviceName,
                                         phoneSerial: nil, progress: { _ in })
+            outcome.events.insert(contentsOf: events, at: 0)
+            completion(outcome)
+        }
+    }
+
+    /// Runs `adb tcpip 5555` on the phone plugged in over USB, then connects over the hotspot.
+    func enableWireless(deviceName: String?, phoneSerial: String?,
+                        progress: @escaping @Sendable (LinkStatus) -> Void,
+                        completion: @escaping @Sendable (CheckOutcome) -> Void) {
+        queue.async {
+            var events: [String] = []
+            if let path = ADBLocator.find() {
+                progress(LinkStatus(kind: .connecting, device: deviceName))
+                let adb = ADB(path: path)
+                let devices = adb.devices()
+                let usb = devices.filter(\.isUSB)
+                if let serial = Self.usbSerial(in: devices, preferring: phoneSerial) {
+                    if adb.enableTCPIP(usbSerial: serial) {
+                        events.append(String(localized: "Port 5555 enabled over USB"))
+                        Thread.sleep(forTimeInterval: 2)  // adbd restarts on the phone
+                    } else {
+                        events.append(String(localized: "Couldn't enable port 5555 over USB"))
+                    }
+                } else if usb.isEmpty {
+                    events.append(String(localized: "No phone connected over USB"))
+                } else if usb.contains(where: { $0.state == "unauthorized" }) {
+                    events.append(String(localized: "Accept the “Allow USB debugging?” prompt on the phone."))
+                } else {
+                    events.append(String(localized: "Several USB devices are connected; unplug the others"))
+                }
+            }
+            var outcome = Self.evaluate(reconnect: true, deviceName: deviceName,
+                                        phoneSerial: phoneSerial, progress: progress)
+            outcome.events.insert(contentsOf: events, at: 0)
+            completion(outcome)
+        }
+    }
+
+    /// Restarts the adb server, then reconnects.
+    func restartServer(deviceName: String?, phoneSerial: String?,
+                       progress: @escaping @Sendable (LinkStatus) -> Void,
+                       completion: @escaping @Sendable (CheckOutcome) -> Void) {
+        queue.async {
+            var events: [String] = []
+            if let path = ADBLocator.find() {
+                progress(LinkStatus(kind: .connecting, device: deviceName))
+                events.append(ADB(path: path).restartServer()
+                              ? String(localized: "adb server restarted")
+                              : String(localized: "Couldn't restart the adb server"))
+            }
+            var outcome = Self.evaluate(reconnect: true, deviceName: deviceName,
+                                        phoneSerial: phoneSerial, progress: progress)
             outcome.events.insert(contentsOf: events, at: 0)
             completion(outcome)
         }
@@ -55,7 +107,7 @@ final class LinkWorker: @unchecked Sendable {
         for device in devices where device.isNetwork && device.serial.hasSuffix(":\(ADB.port)")
             && device.serial != target && device.state != "device" {
             adb.disconnect(device.serial)
-            outcome.events.append("Eski kayıt temizlendi: \(device.serial)")
+            outcome.events.append(String(localized: "Removed stale entry: \(device.serial)"))
         }
 
         if let entry = devices.first(where: { $0.serial == target }) {
@@ -71,7 +123,7 @@ final class LinkWorker: @unchecked Sendable {
                     }
                     return outcome
                 }
-                outcome.events.append("Bağlantı yanıt vermiyor, yenileniyor")
+                outcome.events.append(String(localized: "Connection not responding, reconnecting"))
             case "unauthorized":
                 outcome.status.kind = .unauthorized
                 return outcome
@@ -87,7 +139,7 @@ final class LinkWorker: @unchecked Sendable {
         var result = adb.connect(target)
 
         if case .refused = result, let usb = usbSerial(in: adb.devices(), preferring: phoneSerial) {
-            outcome.events.append("Port \(ADB.port) kapalı; USB üzerinden açılıyor")
+            outcome.events.append(String(localized: "Port \(ADB.port) closed; turning it back on over USB"))
             if adb.enableTCPIP(usbSerial: usb) {
                 Thread.sleep(forTimeInterval: 2)  // adbd restarts on the phone
                 result = adb.connect(target)
@@ -101,7 +153,7 @@ final class LinkWorker: @unchecked Sendable {
             outcome.status.device = info.name ?? deviceName
             outcome.hardwareSerial = info.hardwareSerial
             outcome.didConnect = true
-            outcome.events.append("Bağlandı: \(target)")
+            outcome.events.append(String(localized: "Connected: \(target)"))
         case .refused:
             outcome.status.kind = .portClosed
         case .unauthorized:
@@ -111,7 +163,7 @@ final class LinkWorker: @unchecked Sendable {
             appLog.info("connect \(target, privacy: .public) failed: \(reason, privacy: .public)")
             // The gateway is always on-link, so this usually means macOS blocked local network access.
             if reason.lowercased().contains("no route to host") {
-                outcome.status.note = "macOS yerel ağ erişimini engelliyor olabilir: Sistem Ayarları › Gizlilik ve Güvenlik › Yerel Ağ."
+                outcome.status.note = String(localized: "macOS may be blocking local network access: System Settings › Privacy & Security › Local Network.")
             }
         }
         return outcome

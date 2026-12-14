@@ -23,7 +23,7 @@ final class ConnectionManager: ObservableObject {
         didSet {
             guard autoReconnect != oldValue else { return }
             UserDefaults.standard.set(autoReconnect, forKey: Keys.autoReconnect)
-            log(autoReconnect ? "Otomatik yeniden bağlanma açıldı" : "Otomatik yeniden bağlanma kapatıldı")
+            log(autoReconnect ? "Auto-reconnect turned on" : "Auto-reconnect turned off")
             if autoReconnect {
                 burstUntil = Date().addingTimeInterval(30)
                 enqueue(.check(reconnect: true, manual: false))
@@ -39,6 +39,14 @@ final class ConnectionManager: ObservableObject {
     private enum Job: Sendable {
         case check(reconnect: Bool, manual: Bool)
         case disconnect(address: String?)
+        case enableWireless
+        case restartServer
+
+        /// Everything except a routine poll was asked for by the user.
+        var isUserAction: Bool {
+            if case .check(_, let manual) = self { return manual }
+            return true
+        }
     }
 
     private static let pollInterval: TimeInterval = 10
@@ -67,17 +75,17 @@ final class ConnectionManager: ObservableObject {
         // Without this, App Nap stretches the poll timer of a windowless app to minutes.
         activity = ProcessInfo.processInfo.beginActivity(
             options: .userInitiatedAllowingIdleSystemSleep,
-            reason: "ADB kablosuz bağlantısını izleme")
+            reason: "Watching the wireless adb connection")
         observeSleepAndWake()
         startNetworkMonitor()
-        log("Uygulama başladı")
+        log("App started")
         enqueue(.check(reconnect: autoReconnect, manual: false))
     }
 
     // MARK: - Panel actions
 
     func connectNow() {
-        log("Elle bağlanılıyor")
+        log("Connecting manually")
         burstUntil = Date().addingTimeInterval(30)
         enqueue(.check(reconnect: true, manual: true))
     }
@@ -88,6 +96,18 @@ final class ConnectionManager: ObservableObject {
         enqueue(.disconnect(address: status.address))
     }
 
+    /// Runs `adb tcpip 5555` on the phone plugged in over USB, then connects over the hotspot.
+    func enableWirelessOverUSB() {
+        burstUntil = Date().addingTimeInterval(30)
+        enqueue(.enableWireless)
+    }
+
+    /// Restarts the adb server (every adb connection drops), then reconnects.
+    func restartServer() {
+        burstUntil = Date().addingTimeInterval(30)
+        enqueue(.restartServer)
+    }
+
     func setLaunchAtLogin(_ enabled: Bool) {
         do {
             if enabled {
@@ -96,11 +116,11 @@ final class ConnectionManager: ObservableObject {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            log("Giriş öğesi ayarlanamadı: \(error.localizedDescription)")
+            log("Couldn't change the login item: \(error.localizedDescription)")
         }
         refreshLoginItemState()
         if SMAppService.mainApp.status == .requiresApproval {
-            log("Sistem Ayarları › Genel › Giriş Öğeleri'nden izin ver")
+            log("Allow it in System Settings › General › Login Items")
             SMAppService.openSystemSettingsLoginItems()
         }
     }
@@ -119,12 +139,10 @@ final class ConnectionManager: ObservableObject {
         isBusy = true
         timer?.invalidate()
 
-        // While a phone stays unreachable, retries keep the failure icon instead of
+        // While a phone stays unreachable, routine retries keep the failure icon instead of
         // flashing "connecting" every few seconds.
         let failing: Set<LinkStatus.Kind> = [.unreachable, .noNetwork, .portClosed, .unauthorized, .adbMissing]
-        var isManual = false
-        if case .check(_, true) = job { isManual = true }
-        let showProgress = isManual || !failing.contains(settledKind)
+        let showProgress = job.isUserAction || !failing.contains(settledKind)
 
         let progress: @Sendable (LinkStatus) -> Void = { [weak self] update in
             guard showProgress else { return }
@@ -144,19 +162,24 @@ final class ConnectionManager: ObservableObject {
                          progress: progress, completion: completion)
         case .disconnect(let address):
             worker.disconnect(address: address, deviceName: deviceName, completion: completion)
+        case .enableWireless:
+            worker.enableWireless(deviceName: deviceName, phoneSerial: phoneSerial,
+                                  progress: progress, completion: completion)
+        case .restartServer:
+            worker.restartServer(deviceName: deviceName, phoneSerial: phoneSerial,
+                                 progress: progress, completion: completion)
         }
     }
 
-    /// A pending disconnect wins; pending checks combine.
+    /// Pending checks combine; a pending user action outranks a check, and a newer
+    /// user action replaces whatever was pending.
     private func merge(_ pending: Job?, _ new: Job) -> Job {
-        switch (pending, new) {
-        case (_, .disconnect), (nil, _):
-            return new
-        case (.disconnect(let address)?, _):
-            return .disconnect(address: address)
-        case let (.check(reconnectA, manualA)?, .check(reconnectB, manualB)):
+        guard let pending else { return new }
+        if case let .check(reconnectA, manualA) = pending, case let .check(reconnectB, manualB) = new {
             return .check(reconnect: reconnectA || reconnectB, manual: manualA || manualB)
         }
+        if case .check = new { return pending }
+        return new
     }
 
     private func finish(_ outcome: CheckOutcome, after job: Job) {
@@ -173,12 +196,12 @@ final class ConnectionManager: ObservableObject {
         // A drop counts even when the same check already reconnected.
         let dropped = previous == .connected && (settledKind != .connected || outcome.didConnect)
         if dropped, case .check = job {
-            log("Bağlantı koptu")
+            log("Connection lost")
             if settledKind != .connected { burstUntil = Date().addingTimeInterval(60) }
         }
-        for event in outcome.events { log(event) }
+        for event in outcome.events { record(event) }
         if previous != settledKind, !outcome.didConnect {
-            log(outcome.status.title)
+            record(outcome.status.title)
         }
 
         isBusy = false
@@ -224,12 +247,12 @@ final class ConnectionManager: ObservableObject {
     private func handleSleep() {
         isAsleep = true
         timer?.invalidate()
-        log("Mac uyku moduna geçti")
+        log("Mac went to sleep")
     }
 
     private func handleWake() {
         isAsleep = false
-        log("Mac uyandı")
+        log("Mac woke up")
         burstUntil = Date().addingTimeInterval(90)
         // Give Wi-Fi a few seconds to rejoin the hotspot before the first try.
         schedule(after: 3)
@@ -265,7 +288,14 @@ final class ConnectionManager: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
     }
 
-    private func log(_ text: String) {
+    // MARK: - Event list
+
+    private func log(_ message: String.LocalizationValue) {
+        record(String(localized: message))
+    }
+
+    /// Adds an already localized line to the panel's event list and the system log.
+    private func record(_ text: String) {
         appLog.notice("\(text, privacy: .public)")
         events.append(LogEntry(date: Date(), text: text))
         if events.count > 50 { events.removeFirst(events.count - 50) }

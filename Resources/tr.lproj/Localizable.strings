@@ -1,0 +1,60 @@
+/* Turkish translations. The keys are the English strings used in the code. */
+
+/* Status */
+"Starting…" = "Başlatılıyor…";
+"Connecting…" = "Bağlanıyor…";
+"Connected" = "Bağlı";
+"Not connected" = "Bağlı değil";
+"Phone unreachable" = "Telefona ulaşılamıyor";
+"No network" = "Ağ bağlantısı yok";
+"Port 5555 is closed" = "5555 portu kapalı";
+"Waiting for approval on the phone" = "Telefonda onay bekleniyor";
+"adb not found" = "adb bulunamadı";
+
+/* Hints */
+"Auto-reconnect is off. Use “Connect now” to connect." = "Otomatik yeniden bağlanma kapalı. “Şimdi bağlan” ile bağlanabilirsin.";
+"Is the Mac connected to the phone's hotspot?" = "Mac telefonun hotspot'una bağlı mı?";
+"Connect the Mac to the phone's hotspot." = "Mac'i telefonun hotspot'una bağla.";
+"The phone may have restarted. Plug in the USB cable and wireless mode is turned back on automatically." = "Telefon yeniden başlamış olabilir. USB kablosunu tak; kablosuz mod otomatik açılır.";
+"The phone may have restarted. Plug in the USB cable and click “Connect now”." = "Telefon yeniden başlamış olabilir. USB kablosunu takıp “Şimdi bağlan”a bas.";
+"Accept the “Allow USB debugging?” prompt on the phone." = "Telefondaki “USB hata ayıklamasına izin verilsin mi?” penceresini onayla.";
+"Android SDK platform-tools must be installed." = "Android SDK platform-tools kurulu olmalı.";
+"macOS may be blocking local network access: System Settings › Privacy & Security › Local Network." = "macOS yerel ağ erişimini engelliyor olabilir: Sistem Ayarları › Gizlilik ve Güvenlik › Yerel Ağ.";
+
+/* Panel */
+"Auto-reconnect" = "Otomatik yeniden bağlan";
+"Reconnects by itself when the link drops" = "Bağlantı koparsa kendiliğinden bağlanır";
+"Open at login" = "Oturum açılışında başlat";
+"Language" = "Dil";
+"System" = "Sistem";
+"Connect now" = "Şimdi bağlan";
+"Disconnect" = "Bağlantıyı kes";
+"Enable 5555 via USB" = "USB ile 5555'i aç";
+"Runs adb tcpip 5555 on the phone plugged in over USB, then connects over the hotspot." = "USB ile takılı telefonda adb tcpip 5555 çalıştırır, sonra hotspot üzerinden bağlanır.";
+"Restart adb" = "adb'yi yeniden başlat";
+"Restarts the adb server, then reconnects. Every adb connection drops, Android Studio's too." = "adb sunucusunu yeniden başlatır ve yeniden bağlanır. Android Studio'nunkiler dahil tüm adb bağlantıları kopar.";
+"Recent events" = "Son olaylar";
+"Last check %@" = "Son kontrol %@";
+"Quit" = "Çık";
+
+/* Events */
+"Auto-reconnect turned on" = "Otomatik yeniden bağlanma açıldı";
+"Auto-reconnect turned off" = "Otomatik yeniden bağlanma kapatıldı";
+"App started" = "Uygulama başladı";
+"Connecting manually" = "Elle bağlanılıyor";
+"Couldn't change the login item: %@" = "Giriş öğesi ayarlanamadı: %@";
+"Allow it in System Settings › General › Login Items" = "Sistem Ayarları › Genel › Giriş Öğeleri'nden izin ver";
+"Connection lost" = "Bağlantı koptu";
+"Mac went to sleep" = "Mac uyku moduna geçti";
+"Mac woke up" = "Mac uyandı";
+"Disconnected: %@" = "Bağlantı kesildi: %@";
+"Port 5555 enabled over USB" = "5555 portu USB üzerinden açıldı";
+"Couldn't enable port 5555 over USB" = "5555 portu USB üzerinden açılamadı";
+"No phone connected over USB" = "USB ile bağlı telefon yok";
+"Several USB devices are connected; unplug the others" = "Birden fazla USB cihazı takılı; diğerlerini çıkar";
+"adb server restarted" = "adb sunucusu yeniden başlatıldı";
+"Couldn't restart the adb server" = "adb sunucusu yeniden başlatılamadı";
+"Removed stale entry: %@" = "Eski kayıt temizlendi: %@";
+"Connection not responding, reconnecting" = "Bağlantı yanıt vermiyor, yenileniyor";
+"Port %lld closed; turning it back on over USB" = "%lld portu kapalı; USB üzerinden açılıyor";
+"Connected: %@" = "Bağlandı: %@";

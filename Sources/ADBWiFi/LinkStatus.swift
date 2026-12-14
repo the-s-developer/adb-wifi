@@ -17,15 +17,15 @@ struct LinkStatus: Equatable, Sendable {
 
     var title: String {
         switch kind {
-        case .starting: return "Başlatılıyor…"
-        case .connecting: return "Bağlanıyor…"
-        case .connected: return "Bağlı"
-        case .disconnected: return "Bağlı değil"
-        case .unreachable: return "Telefona ulaşılamıyor"
-        case .noNetwork: return "Ağ bağlantısı yok"
-        case .portClosed: return "5555 portu kapalı"
-        case .unauthorized: return "Telefonda onay bekleniyor"
-        case .adbMissing: return "adb bulunamadı"
+        case .starting: return String(localized: "Starting…")
+        case .connecting: return String(localized: "Connecting…")
+        case .connected: return String(localized: "Connected")
+        case .disconnected: return String(localized: "Not connected")
+        case .unreachable: return String(localized: "Phone unreachable")
+        case .noNetwork: return String(localized: "No network")
+        case .portClosed: return String(localized: "Port 5555 is closed")
+        case .unauthorized: return String(localized: "Waiting for approval on the phone")
+        case .adbMissing: return String(localized: "adb not found")
         }
     }
 
@@ -38,19 +38,19 @@ struct LinkStatus: Equatable, Sendable {
         if let note { return note }
         switch kind {
         case .disconnected:
-            return autoReconnect ? nil : "Otomatik mod kapalı. “Şimdi bağlan” ile bağlanabilirsin."
+            return autoReconnect ? nil : String(localized: "Auto-reconnect is off. Use “Connect now” to connect.")
         case .unreachable:
-            return "Mac telefonun hotspot'una bağlı mı?"
+            return String(localized: "Is the Mac connected to the phone's hotspot?")
         case .noNetwork:
-            return "Mac'i telefonun hotspot'una bağla."
+            return String(localized: "Connect the Mac to the phone's hotspot.")
         case .portClosed:
             return autoReconnect
-                ? "Telefon yeniden başlamış olabilir. USB kablosunu tak; kablosuz mod otomatik açılır."
-                : "Telefon yeniden başlamış olabilir. USB kablosunu takıp “Şimdi bağlan”a bas."
+                ? String(localized: "The phone may have restarted. Plug in the USB cable and wireless mode is turned back on automatically.")
+                : String(localized: "The phone may have restarted. Plug in the USB cable and click “Connect now”.")
         case .unauthorized:
-            return "Telefondaki “USB hata ayıklamasına izin verilsin mi?” penceresini onayla."
+            return String(localized: "Accept the “Allow USB debugging?” prompt on the phone.")
         case .adbMissing:
-            return "Android SDK platform-tools kurulu olmalı."
+            return String(localized: "Android SDK platform-tools must be installed.")
         case .starting, .connecting, .connected:
             return nil
         }

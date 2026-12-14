@@ -141,29 +141,36 @@ struct ADB {
     func connect(_ target: String) -> ConnectResult {
         let result = Shell.run(path, ["connect", target], timeout: 10)
         let text = result.output.lowercased()
-        if result.timedOut { return .failed("zaman aşımı") }
+        if result.timedOut { return .failed("timed out") }
         if text.contains("refused") { return .refused }
         if text.contains("authenticate") || text.contains("unauthorized") { return .unauthorized }
         guard text.contains("connected to") else {
-            return .failed(result.output.isEmpty ? "bilinmeyen hata" : result.output)
+            return .failed(result.output.isEmpty ? "unknown error" : result.output)
         }
         // "connected to" only means the socket is open; wait for the adb handshake.
         for _ in 0..<8 {
             let state = devices().first(where: { $0.serial == target })?.state ?? ""
             switch state {
             case "device":
-                return isResponsive(target) ? .connected : .failed("telefon yanıt vermedi")
+                return isResponsive(target) ? .connected : .failed("phone did not respond")
             case "unauthorized":
                 return .unauthorized
             default:
                 Thread.sleep(forTimeInterval: 0.5)
             }
         }
-        return .failed("bağlantı tamamlanamadı")
+        return .failed("handshake did not finish")
     }
 
     func disconnect(_ serial: String) {
         _ = Shell.run(path, ["disconnect", serial], timeout: 5)
+    }
+
+    /// Every adb connection drops, including Android Studio's.
+    func restartServer() -> Bool {
+        _ = Shell.run(path, ["kill-server"], timeout: 10)
+        let result = Shell.run(path, ["start-server"], timeout: 15)
+        return !result.timedOut && result.exitCode == 0
     }
 
     /// Puts a USB-attached phone back into TCP mode, which every phone reboot turns off.

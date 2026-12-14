@@ -13,6 +13,9 @@ Mac uykudan uyanınca ya da ağ değişince bağlantının koptuğunu fark eder 
   **Şimdi bağlan** düğmesiyle elle bağlanırsın. **Bağlantıyı kes** otomatik modu da kapatır.
 - Telefon yeniden başlarsa 5555 portu kapanır (`adb tcpip` ayarı silinir). O sırada telefon USB ile takılıysa
   uygulama `adb tcpip 5555` komutunu kendisi çalıştırıp yeniden bağlanır.
+- **USB ile 5555'i aç** düğmesi bunu elle yapar: USB ile takılı telefonda `adb tcpip 5555` çalıştırıp hotspot üzerinden bağlanır.
+- **adb'yi yeniden başlat** düğmesi adb sunucusunu yeniden başlatıp bağlanır. Android Studio dahil tüm adb bağlantıları kopar.
+- Arayüz İngilizce ve Türkçe. Varsayılan olarak sistem dilini izler; paneldeki **Dil** menüsünden değiştirilebilir.
 
 Menü çubuğu simgesi:
 
@@ -23,17 +26,38 @@ Menü çubuğu simgesi:
 | Üstü çizili telefon | Bağlı değil / telefona ulaşılamıyor / ağ yok |
 | Ünlemli telefon | Port kapalı, telefonda onay bekleniyor ya da adb bulunamadı |
 
-## Derleme ve kurulum
+## Kurulum
 
-Xcode (ya da Command Line Tools) ve Android SDK platform-tools gerekir. Uygulama adb'yi
+1. [Releases](https://github.com/the-s-developer/adb-wifi/releases) sayfasından `ADB-WiFi-<sürüm>.dmg` dosyasını indir,
+   aç ve **ADB WiFi**'yi **Applications** klasörüne sürükle.
+2. Uygulama Apple tarafından onaylanmadığı (notarize edilmediği) için macOS ilk açılışı engeller.
+   Sistem Ayarları › Gizlilik ve Güvenlik bölümünde **Yine de Aç**'a bas ya da terminalde şunu çalıştır:
+
+   ```bash
+   xattr -dr com.apple.quarantine "/Applications/ADB WiFi.app"
+   ```
+
+3. Telefonda kablosuz modu bir kez USB üzerinden aç: `adb tcpip 5555`.
+4. Mac açıldığında kendiliğinden başlaması için paneldeki **Oturum açılışında başlat** anahtarını aç.
+
+Gereksinimler: macOS 13 veya üstü (Apple silicon ya da Intel) ve Android SDK platform-tools. Uygulama adb'yi
 `~/Library/Android/sdk/platform-tools/adb`, `$ANDROID_HOME`, `/opt/homebrew/bin` veya `/usr/local/bin` içinde arar.
 
+## Kaynaktan derleme
+
+Xcode gerekir.
+
 ```bash
-./build.sh            # build/ADB WiFi.app oluşturur
-./build.sh --install  # ~/Applications'a kopyalar ve başlatır
+./build.sh            # build/ADB WiFi.app oluşturur (universal)
+./build.sh --install  # /Applications'a kopyalar ve başlatır
+./build.sh --package  # release için build/ içine .dmg ve .zip yazar
 ```
 
-Mac açıldığında kendiliğinden başlaması için paneldeki **Oturum açılışında başlat** anahtarını aç.
+İkon `Scripts/make-icon.swift` ile çiziliyor; değiştirince yeniden üretmek için:
+
+```bash
+swift Scripts/make-icon.swift Resources/AppIcon.icns
+```
 
 ## Notlar
 
@@ -45,5 +69,5 @@ Mac açıldığında kendiliğinden başlaması için paneldeki **Oturum açıl�
 - Olay kaydını terminalden izlemek için:
 
 ```bash
-log stream --predicate 'subsystem == "local.ADBWiFi"' --info
+/usr/bin/log stream --predicate 'subsystem == "local.ADBWiFi"' --info
 ```
