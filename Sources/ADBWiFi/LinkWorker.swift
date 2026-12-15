@@ -95,7 +95,7 @@ final class LinkWorker: @unchecked Sendable {
             return CheckOutcome(status: LinkStatus(kind: .adbMissing))
         }
         guard let ip = NetworkInfo.phoneAddress() else {
-            return CheckOutcome(status: LinkStatus(kind: .noNetwork, device: deviceName))
+            return CheckOutcome(status: LinkStatus(kind: .noHotspot, device: deviceName))
         }
         let adb = ADB(path: path)
         let target = "\(ip):\(ADB.port)"

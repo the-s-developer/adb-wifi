@@ -12,6 +12,7 @@ struct StatusPanel: View {
                 SwitchRow(title: "Auto-reconnect",
                           subtitle: "Reconnects by itself when the link drops",
                           isOn: $manager.autoReconnect)
+                intervalRow
                 SwitchRow(title: "Open at login",
                           subtitle: nil,
                           isOn: Binding(get: { manager.launchAtLogin },
@@ -54,6 +55,21 @@ struct StatusPanel: View {
                 }
             }
             Spacer(minLength: 0)
+        }
+    }
+
+    private var intervalRow: some View {
+        HStack {
+            Text("Check interval")
+            Spacer()
+            Picker("Check interval", selection: $manager.checkInterval) {
+                ForEach(CheckInterval.allCases) { interval in
+                    Text(interval.title).tag(interval)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize()
         }
     }
 

@@ -30,9 +30,19 @@ final class ConnectionManager: ObservableObject {
             }
         }
     }
+    @Published var checkInterval: CheckInterval {
+        didSet {
+            guard checkInterval != oldValue else { return }
+            UserDefaults.standard.set(checkInterval.rawValue, forKey: Keys.checkInterval)
+            log("Check interval: \(checkInterval.title)")
+            // Switch to the new pace now rather than after the old, possibly long, wait.
+            if !isBusy { scheduleNextCheck() }
+        }
+    }
 
     private enum Keys {
         static let autoReconnect = "autoReconnect"
+        static let checkInterval = "checkInterval"
         static let phoneSerial = "phoneSerial"
     }
 
@@ -49,7 +59,7 @@ final class ConnectionManager: ObservableObject {
         }
     }
 
-    private static let pollInterval: TimeInterval = 10
+    /// Retry pace for a short while after a wake, a network change or a drop.
     private static let fastPollInterval: TimeInterval = 3
 
     private let worker = LinkWorker()
@@ -70,6 +80,7 @@ final class ConnectionManager: ObservableObject {
 
     init() {
         autoReconnect = UserDefaults.standard.object(forKey: Keys.autoReconnect) as? Bool ?? true
+        checkInterval = CheckInterval(rawValue: UserDefaults.standard.integer(forKey: Keys.checkInterval)) ?? .standard
         phoneSerial = UserDefaults.standard.string(forKey: Keys.phoneSerial)
         refreshLoginItemState()
         // Without this, App Nap stretches the poll timer of a windowless app to minutes.
@@ -141,7 +152,7 @@ final class ConnectionManager: ObservableObject {
 
         // While a phone stays unreachable, routine retries keep the failure icon instead of
         // flashing "connecting" every few seconds.
-        let failing: Set<LinkStatus.Kind> = [.unreachable, .noNetwork, .portClosed, .unauthorized, .adbMissing]
+        let failing: Set<LinkStatus.Kind> = [.unreachable, .noHotspot, .portClosed, .unauthorized, .adbMissing]
         let showProgress = job.isUserAction || !failing.contains(settledKind)
 
         let progress: @Sendable (LinkStatus) -> Void = { [weak self] update in
@@ -215,8 +226,9 @@ final class ConnectionManager: ObservableObject {
 
     private func scheduleNextCheck() {
         guard !isAsleep else { return }
-        let hurry = !status.isConnected && Date() < burstUntil
-        schedule(after: hurry ? Self.fastPollInterval : Self.pollInterval)
+        // Fast retries only make sense when a failed check is followed by a reconnect.
+        let hurry = autoReconnect && !status.isConnected && Date() < burstUntil
+        schedule(after: hurry ? Self.fastPollInterval : checkInterval.seconds)
     }
 
     private func schedule(after interval: TimeInterval) {
@@ -227,7 +239,8 @@ final class ConnectionManager: ObservableObject {
                 self.enqueue(.check(reconnect: self.autoReconnect, manual: false))
             }
         }
-        timer.tolerance = 0.5
+        // Slack lets macOS batch wake-ups: a tenth of the wait, at most 30 s.
+        timer.tolerance = min(interval / 10, 30)
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }

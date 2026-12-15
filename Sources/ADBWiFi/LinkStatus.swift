@@ -4,7 +4,7 @@ import SwiftUI
 struct LinkStatus: Equatable, Sendable {
     enum Kind: Sendable {
         case starting, connecting, connected, disconnected
-        case unreachable, noNetwork, portClosed, unauthorized, adbMissing
+        case unreachable, noHotspot, portClosed, unauthorized, adbMissing
     }
 
     var kind: Kind
@@ -22,7 +22,7 @@ struct LinkStatus: Equatable, Sendable {
         case .connected: return String(localized: "Connected")
         case .disconnected: return String(localized: "Not connected")
         case .unreachable: return String(localized: "Phone unreachable")
-        case .noNetwork: return String(localized: "No network")
+        case .noHotspot: return String(localized: "Not on the phone's hotspot")
         case .portClosed: return String(localized: "Port 5555 is closed")
         case .unauthorized: return String(localized: "Waiting for approval on the phone")
         case .adbMissing: return String(localized: "adb not found")
@@ -41,12 +41,10 @@ struct LinkStatus: Equatable, Sendable {
             return autoReconnect ? nil : String(localized: "Auto-reconnect is off. Use “Connect now” to connect.")
         case .unreachable:
             return String(localized: "Is the Mac connected to the phone's hotspot?")
-        case .noNetwork:
+        case .noHotspot:
             return String(localized: "Connect the Mac to the phone's hotspot.")
         case .portClosed:
-            return autoReconnect
-                ? String(localized: "The phone may have restarted. Plug in the USB cable and wireless mode is turned back on automatically.")
-                : String(localized: "The phone may have restarted. Plug in the USB cable and click “Connect now”.")
+            return String(localized: "The phone may have restarted. Plug in the USB cable and click “Enable 5555 via USB”.")
         case .unauthorized:
             return String(localized: "Accept the “Allow USB debugging?” prompt on the phone.")
         case .adbMissing:
@@ -60,7 +58,7 @@ struct LinkStatus: Equatable, Sendable {
         switch kind {
         case .connected: return "iphone.gen3.radiowaves.left.and.right"
         case .starting, .connecting: return "arrow.triangle.2.circlepath"
-        case .disconnected, .unreachable, .noNetwork: return "iphone.gen3.slash"
+        case .disconnected, .unreachable, .noHotspot: return "iphone.gen3.slash"
         case .portClosed, .unauthorized, .adbMissing: return "iphone.gen3.badge.exclamationmark"
         }
     }
@@ -69,7 +67,7 @@ struct LinkStatus: Equatable, Sendable {
         switch kind {
         case .connected: return .green
         case .starting, .connecting: return .orange
-        case .disconnected, .unreachable, .noNetwork: return .secondary
+        case .disconnected, .unreachable, .noHotspot: return .secondary
         case .portClosed, .unauthorized, .adbMissing: return .red
         }
     }

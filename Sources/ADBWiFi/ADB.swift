@@ -77,25 +77,6 @@ enum ADBLocator {
     }
 }
 
-enum NetworkInfo {
-    /// When the Mac is on the phone's hotspot, the phone is the Mac's default gateway.
-    static func phoneAddress() -> String? {
-        let route = Shell.run("/sbin/route", ["-n", "get", "default"], timeout: 3)
-        for line in route.output.split(separator: "\n") {
-            let pair = line.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-            if pair.count == 2, pair[0] == "gateway", isIPv4(pair[1]) { return pair[1] }
-        }
-        // A VPN can own the default route; the Wi-Fi interface still knows its router.
-        let dhcp = Shell.run("/usr/sbin/ipconfig", ["getoption", "en0", "router"], timeout: 3)
-        return isIPv4(dhcp.output) ? dhcp.output : nil
-    }
-
-    static func isIPv4(_ text: String) -> Bool {
-        let octets = text.split(separator: ".", omittingEmptySubsequences: false)
-        return octets.count == 4 && octets.allSatisfy { UInt8($0) != nil }
-    }
-}
-
 struct ADBDevice {
     let serial: String
     let state: String

@@ -5,14 +5,19 @@ Mac uykudan uyanınca ya da ağ değişince bağlantının koptuğunu fark eder 
 
 ## Nasıl çalışır
 
-- Mac telefonun hotspot'una bağlıyken telefonun IP adresi Mac'in **varsayılan ağ geçidi** (gateway) oluyor.
-  Uygulama bu adresi her kontrolde yeniden bulur (hotspot her açılışta farklı bir alt ağ seçebiliyor).
-- 10 saniyede bir `adb devices` ve `adb shell echo` ile bağlantının gerçekten canlı olup olmadığını kontrol eder.
-  Bağlantı koptuktan sonraki ilk dakika boyunca ve Mac uyandıktan sonra 3 saniyede bir dener.
+- Uygulama yalnızca Mac bir Android telefonun hotspot'una bağlıyken çalışır. Bunu hotspot'un DHCP yanıtındaki
+  `ANDROID_METERED` işaretinden anlar (telefon interneti mobil veriden paylaşırken gönderilir). Başka bir ağdayken
+  hiçbir adb komutu çalıştırmaz.
+- Telefonun IP adresi o ağın **ağ geçididir** (gateway). Hotspot her açılışta farklı bir alt ağ seçebildiği için
+  uygulama adresi her kontrolde yeniden bulur.
+- Varsayılan olarak 30 saniyede bir `adb devices` ve `adb shell echo` ile bağlantının gerçekten canlı olup olmadığını
+  kontrol eder. Sıklık paneldeki **Kontrol sıklığı** menüsünden 10 sn ile 60 dk arasında seçilir.
+- Otomatik yeniden bağlanma açıkken, Mac uyandıktan, ağ değiştikten ya da bağlantı koptuktan sonraki ilk 1–1,5 dakika
+  boyunca seçilen sıklıktan bağımsız olarak 3 saniyede bir dener.
 - **Otomatik yeniden bağlan** anahtarı açıksa kopan bağlantıyı kendisi kurar. Kapalıysa (manuel mod) yalnızca durumu gösterir;
   **Şimdi bağlan** düğmesiyle elle bağlanırsın. **Bağlantıyı kes** otomatik modu da kapatır.
 - Telefon yeniden başlarsa 5555 portu kapanır (`adb tcpip` ayarı silinir). O sırada telefon USB ile takılıysa
-  uygulama `adb tcpip 5555` komutunu kendisi çalıştırıp yeniden bağlanır.
+  uygulama bir sonraki kontrolde `adb tcpip 5555` komutunu kendisi çalıştırıp yeniden bağlanır.
 - **USB ile 5555'i aç** düğmesi bunu elle yapar: USB ile takılı telefonda `adb tcpip 5555` çalıştırıp hotspot üzerinden bağlanır.
 - **adb'yi yeniden başlat** düğmesi adb sunucusunu yeniden başlatıp bağlanır. Android Studio dahil tüm adb bağlantıları kopar.
 - Arayüz İngilizce ve Türkçe. Varsayılan olarak sistem dilini izler; paneldeki **Dil** menüsünden değiştirilebilir.
@@ -23,7 +28,7 @@ Menü çubuğu simgesi:
 | --- | --- |
 | Dalgalı telefon | Bağlı |
 | Dönen oklar | Bağlanıyor |
-| Üstü çizili telefon | Bağlı değil / telefona ulaşılamıyor / ağ yok |
+| Üstü çizili telefon | Bağlı değil / telefona ulaşılamıyor / Mac telefonun hotspot'unda değil |
 | Ünlemli telefon | Port kapalı, telefonda onay bekleniyor ya da adb bulunamadı |
 
 ## Kurulum

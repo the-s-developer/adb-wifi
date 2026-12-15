@@ -6,7 +6,7 @@
 "Connected" = "Bağlı";
 "Not connected" = "Bağlı değil";
 "Phone unreachable" = "Telefona ulaşılamıyor";
-"No network" = "Ağ bağlantısı yok";
+"Not on the phone's hotspot" = "Telefonun hotspot'una bağlı değil";
 "Port 5555 is closed" = "5555 portu kapalı";
 "Waiting for approval on the phone" = "Telefonda onay bekleniyor";
 "adb not found" = "adb bulunamadı";
@@ -15,8 +15,7 @@
 "Auto-reconnect is off. Use “Connect now” to connect." = "Otomatik yeniden bağlanma kapalı. “Şimdi bağlan” ile bağlanabilirsin.";
 "Is the Mac connected to the phone's hotspot?" = "Mac telefonun hotspot'una bağlı mı?";
 "Connect the Mac to the phone's hotspot." = "Mac'i telefonun hotspot'una bağla.";
-"The phone may have restarted. Plug in the USB cable and wireless mode is turned back on automatically." = "Telefon yeniden başlamış olabilir. USB kablosunu tak; kablosuz mod otomatik açılır.";
-"The phone may have restarted. Plug in the USB cable and click “Connect now”." = "Telefon yeniden başlamış olabilir. USB kablosunu takıp “Şimdi bağlan”a bas.";
+"The phone may have restarted. Plug in the USB cable and click “Enable 5555 via USB”." = "Telefon yeniden başlamış olabilir. USB kablosunu takıp “USB ile 5555'i aç”a bas.";
 "Accept the “Allow USB debugging?” prompt on the phone." = "Telefondaki “USB hata ayıklamasına izin verilsin mi?” penceresini onayla.";
 "Android SDK platform-tools must be installed." = "Android SDK platform-tools kurulu olmalı.";
 "macOS may be blocking local network access: System Settings › Privacy & Security › Local Network." = "macOS yerel ağ erişimini engelliyor olabilir: Sistem Ayarları › Gizlilik ve Güvenlik › Yerel Ağ.";
@@ -24,6 +23,9 @@
 /* Panel */
 "Auto-reconnect" = "Otomatik yeniden bağlan";
 "Reconnects by itself when the link drops" = "Bağlantı koparsa kendiliğinden bağlanır";
+"Check interval" = "Kontrol sıklığı";
+"%lld sec" = "%lld sn";
+"%lld min" = "%lld dk";
 "Open at login" = "Oturum açılışında başlat";
 "Language" = "Dil";
 "System" = "Sistem";
@@ -40,6 +42,7 @@
 /* Events */
 "Auto-reconnect turned on" = "Otomatik yeniden bağlanma açıldı";
 "Auto-reconnect turned off" = "Otomatik yeniden bağlanma kapatıldı";
+"Check interval: %@" = "Kontrol sıklığı: %@";
 "App started" = "Uygulama başladı";
 "Connecting manually" = "Elle bağlanılıyor";
 "Couldn't change the login item: %@" = "Giriş öğesi ayarlanamadı: %@";
